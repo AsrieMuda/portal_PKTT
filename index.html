@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Portal Penguatkuasaan PK Titiwangsa</title>
+<meta name="claude:search" content="Portal pemantauan penguatkuasaan kesihatan awam untuk pejabat kesihatan daerah: dashboard prestasi peribadi, unit dan jabatan dalam bentuk kad data, rekod notis dan kompaun, kertas siasatan untuk pegawai penyiasat, log operasi dengan peserta, dan pecahan mengikut akta. Gaya aplikasi telefon teal dengan navigasi bawah.">
+<meta name="theme-color" content="#0b4f57">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+/* VOICE: meja operasi jabatan — tenang, tepat, angka dahulu
+   IDEA: papan kenyataan prestasi — kad data bersusun, warna isyarat ikut rentak sasaran
+   PICTURE: kad angka besar + bar kemajuan dengan penanda "jangkaan setakat hari ini"
+   COLOUR and TYPE: teal gelap dominan, kelabu batu, amber/merah/hijau hanya untuk isyarat; system sans, angka tabular
+   LAYOUT: aplikasi telefon satu lajur, grid kad 2–4 lajur di skrin lebar, navigasi bawah */
+:root{color-scheme:light;--bg:#f3f5f6;--card:#fff;--ink:#132127;--mut:#5d6c73;--line:#dfe5e8;--k:#0b4f57;--k1:#127a85;--k2:#e1eff0;--amb:#a65f00;--amb2:#fff1d6;--red:#b3261e;--red2:#fde7e5;--ok:#1b6b3a;--ok2:#e2f3e8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:calc(76px + env(safe-area-inset-bottom));overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.15;text-wrap:balance}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+:focus-visible{outline:3px solid var(--amb);outline-offset:2px}
+.wrap{max-width:1040px;margin:0 auto;padding:0 max(14px,env(safe-area-inset-left))}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.note{font-size:13px;color:var(--mut)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sp{flex:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.btn{background:var(--k);color:#fff;border:0;border-radius:12px;min-height:46px;padding:0 16px;font-weight:700;cursor:pointer}
+.btn.sec{background:var(--k2);color:var(--k)}.btn.sm{min-height:38px;padding:0 12px;font-size:14px}.btn:disabled{opacity:.55}
+.msg{padding:10px 12px;border-radius:10px;margin:10px 0;display:none;font-size:15px}.msg.ok{display:block;background:var(--ok2);color:var(--ok)}.msg.err{display:block;background:var(--red2);color:var(--red)}
+.pill{display:inline-block;border-radius:7px;padding:2px 8px;font-size:12.5px;font-weight:700;background:var(--k2);color:var(--k);white-space:nowrap}
+.pill.amb{background:var(--amb2);color:var(--amb)}.pill.red{background:var(--red2);color:var(--red)}.pill.ok{background:var(--ok2);color:var(--ok)}.pill.grey{background:#eceff0;color:#4b5a60}
+.view{display:none;padding:14px 0 20px}.view.on{display:block}
+.h2{font-size:22px;margin:4px 0 12px}
+.h3{font-size:17px;margin:22px 0 10px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--k);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 0 12px;position:sticky;top:0;z-index:7}
+.top .wrap{display:flex;align-items:center;gap:10px}
+.top h1{font-size:17px}.top small{display:block;font-size:12.5px;opacity:.85}
+.top select{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:10px;min-height:38px;padding:0 8px}
+.top select option{color:#000}
+.top .ic{background:none;border:0;color:#fff;min-width:40px;min-height:40px;cursor:pointer;border-radius:10px}
+.load{position:fixed;left:0;right:0;top:0;height:3px;background:var(--amb);transform:scaleX(0);transform-origin:left;z-index:9}
+.load.on{transform:scaleX(.85);transition:transform 6s cubic-bezier(.1,.7,.2,1)}
+</style>
+<div class="load" id="load"></div>
+<header class="top"><div class="wrap">
+  <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#127a85"/><path d="M16 6l9 4v6c0 5.5-3.8 8.8-9 10-5.2-1.2-9-4.5-9-10v-6z" fill="#e1eff0"/><path d="M11.5 16.5l3 3 6-6.5" stroke="#0b4f57" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <div class="sp"><h1>Portal Penguatkuasaan</h1><small id="sub">PK Titiwangsa</small></div>
+  <select id="yr" aria-label="Tahun" hidden></select>
+  <button class="ic" id="btnRef" hidden aria-label="Muat semula"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
+</div></header>
+
+<main class="wrap">
+<!-- ================= LOG MASUK ================= -->
+<section class="view on" id="v-login">
+  <div class="card" style="max-width:430px;margin:24px auto">
+    <h2 class="h2">Log masuk</h2>
+    <p class="note" style="margin:-6px 0 14px">Kod OTP 6 digit akan dihantar ke emel berdaftar anda.</p>
+    <form id="fE" style="display:grid;gap:12px">
+      <label class="fl">Emel<input name="emel" type="email" required autocomplete="email" inputmode="email"></label>
+      <button class="btn">Hantar kod</button>
+    </form>
+    <form id="fO" style="display:grid;gap:12px" hidden>
+      <label class="fl">Kod OTP<input name="kod" required inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\d{6}" style="font-size:26px;letter-spacing:8px;text-align:center"></label>
+      <button class="btn">Sahkan</button>
+      <button class="btn sec" type="button" id="btnSemula">Tukar emel / hantar semula</button>
+    </form>
+    <div class="msg" id="mLogin"></div>
+  </div>
+</section>
+
+<style>
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:720px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tile{display:grid;gap:4px;align-content:start}
+.tile .v{font-size:clamp(22px,5vw,30px);font-weight:800;color:var(--ink);line-height:1.1}
+.tile .l{font-size:13px;color:var(--mut)}
+.tile .s{font-size:12.5px;color:var(--mut)}
+.kpi{display:grid;gap:8px}
+.kpi .v{font-size:clamp(30px,8vw,44px);font-weight:800;line-height:1}
+.prog{position:relative;height:10px;border-radius:6px;background:#e7ecee;overflow:visible}
+.prog>b{display:block;height:100%;border-radius:6px;background:var(--k1)}
+.prog>b.amb{background:var(--amb)}.prog>b.red{background:var(--red)}.prog>b.ok{background:var(--ok)}
+.prog>i{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);opacity:.55}
+.two{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+@media(min-width:720px){.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;height:130px;margin-top:10px}
+.months .m{display:flex;flex-direction:column;gap:3px;height:100%}
+.months .bb{flex:1;display:flex;align-items:flex-end;gap:2px;border-bottom:1px solid var(--line)}
+.months b{flex:1;display:block;background:var(--k1);border-radius:3px 3px 0 0;min-height:1px}
+.months b.n{background:var(--amb)}
+.months span{font-size:11px;color:var(--mut);text-align:center}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--mut);margin-top:6px}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.mem{display:grid;gap:6px;cursor:pointer;text-align:left;width:100%;font:inherit}
+.mem h3{font-size:15.5px}
+.hbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;font-size:14px;margin:9px 0}
+.hbar .prog{grid-column:1/-1;height:8px}
+.act{display:grid;gap:8px}
+.act .card{display:grid;gap:3px;padding:11px 13px}
+</style>
+<!-- ================= UTAMA ================= -->
+<section class="view" id="v-home"><div id="home"></div></section>
+
+<style>
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px}
+.tab{flex:none;border:1px solid var(--line);background:#fff;border-radius:99px;padding:8px 14px;min-height:40px;cursor:pointer;font-size:14.5px}
+.tab.on{background:var(--k);border-color:var(--k);color:#fff;font-weight:700}
+.list{display:grid;gap:9px}
+.rec{display:grid;gap:4px;text-align:left;width:100%;font:inherit;cursor:pointer}
+.rec h3{font-size:15.5px}.rec .m{font-size:13.5px;color:var(--mut)}
+.srch{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;min-height:46px;background:#fff;margin-bottom:10px}
+.empty{color:var(--mut);text-align:center;padding:26px 0}
+</style>
+<!-- ================= AKTA ================= -->
+<section class="view" id="v-akta">
+  <h2 class="h2">Pecahan ikut akta</h2>
+  <div class="tabs" id="aktaTabs"></div>
+  <div id="akta"></div>
+</section>
+
+<!-- ================= KS (IO) ================= -->
+<section class="view" id="v-ks">
+  <h2 class="h2">Kertas siasatan</h2>
+  <div class="tabs" id="ksTabs"></div>
+  <input class="srch" id="ksQ" type="search" placeholder="Cari no. notis, kompaun, KS, seksyen…" aria-label="Cari">
+  <div class="list" id="ksList"></div>
+</section>
+
+<style>
+.fl{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mut)}
+.fl input,.fl select,.fl textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;min-height:46px;font-weight:400;color:var(--ink)}
+.fl input:disabled,.fl select:disabled,.fl textarea:disabled{background:#eef2f3;color:#3d4b51}
+.fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fg .full{grid-column:1/-1}
+@media(max-width:560px){.fg{grid-template-columns:minmax(0,1fr)}}
+.sec-h{display:flex;align-items:center;gap:10px;margin:18px 0 9px}
+.sec-h b{width:26px;height:26px;border-radius:7px;background:var(--k);color:#fff;display:grid;place-items:center;font-size:13px;flex:none}
+.sec-h h3{font-size:16.5px}
+.stick{position:sticky;bottom:calc(68px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%);padding:14px 0 8px;display:flex;gap:10px;z-index:4}
+.stick .btn{flex:1}
+.tog{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut);min-height:40px}
+.tog input{width:20px;height:20px}
+.pes{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+.pes label{display:flex;gap:10px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line);font-size:14.5px;min-height:44px}
+.pes label input{width:20px;height:20px;flex:none}
+.pes .u{font-size:12px;color:var(--mut);margin-left:auto;text-align:right}
+.ro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:6px 12px;font-size:14.5px}
+.ro dt{color:var(--mut)}.ro dd{margin:0}
+</style>
+<!-- ================= BORANG / BUTIRAN ================= -->
+<section class="view" id="v-form">
+  <div class="row"><button class="btn sec sm" id="btnBack">← Kembali</button><span class="sp"></span><span id="fPill"></span></div>
+  <h2 class="h2" style="margin-top:12px" id="fTitle"></h2>
+  <p class="note" id="fSub" style="margin:-6px 0 6px"></p>
+  <div id="fTop"></div>
+  <form id="fMain" novalidate></form>
+  <div class="msg" id="mForm"></div>
+  <div class="stick" id="fBar"></div>
+</section>
+
+<!-- ================= SAYA ================= -->
+<section class="view" id="v-saya"><div id="saya"></div></section>
+</main>
+
+<style>
+.nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;z-index:8;padding-bottom:env(safe-area-inset-bottom)}
+.nav button{flex:1;background:none;border:0;min-height:62px;font-size:12.5px;color:var(--mut);cursor:pointer;display:grid;place-items:center;gap:1px}
+.nav svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:2}
+.nav button.on{color:var(--k);font-weight:700}
+.nav .plus span{width:44px;height:44px;border-radius:14px;background:var(--k);color:#fff;display:grid;place-items:center}
+.nav .plus svg{stroke:#fff}
+body.out .nav{display:none}
+.sheet{position:fixed;inset:0;background:rgba(10,25,30,.45);display:none;align-items:flex-end;z-index:20}
+.sheet.on{display:flex}
+.sheet .in{background:#fff;width:100%;max-width:520px;margin:0 auto;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));display:grid;gap:10px}
+.sheet .opt{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center;text-align:left;border:1px solid var(--line);border-radius:14px;background:#fff;padding:12px;cursor:pointer;font:inherit}
+.sheet .opt b{width:44px;height:44px;border-radius:12px;background:var(--k2);color:var(--k);display:grid;place-items:center}
+</style>
+<nav class="nav" id="nav">
+  <button data-v="home"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Utama</button>
+  <button data-v="akta"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 9h8M8 13h8M8 17h5"/></svg>Akta</button>
+  <button class="plus" id="navPlus" aria-label="Rekod baharu"><span><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></button>
+  <button data-v="ks" id="navKs"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>KS</button>
+  <button data-v="saya"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/></svg>Saya</button>
+</nav>
+<div class="sheet" id="sheet"><div class="in">
+  <h3 style="font-size:17px">Rekod baharu</h3>
+  <button class="opt" id="newNotis"><b><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h5"/></svg></b><span><strong>Notis / kompaun</strong><br><span class="note">Notis atau kompaun yang anda keluarkan</span></span></button>
+  <button class="opt" id="newOps"><b><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg></b><span><strong>Operasi (OPS)</strong><br><span class="note">Log operasi & peserta yang terlibat</span></span></button>
+  <button class="btn sec" id="closeSheet">Batal</button>
+</div></div>
+
+<script>
+{
+// ======================= KONFIGURASI =======================
+const API_URL = 'https://script.google.com/macros/s/AKfycbyni4wFtZx99uPliakZ8Eyq7NtN37L-Gpv44uKvbqzoRaa7m1yQW46T6Sfjg6r4qNgu/exec';
+// ===========================================================
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('pp_'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('pp_'+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem('pp_'+k)}catch(e){}}};
+const rm=n=>'RM'+Number(n||0).toLocaleString('ms-MY',{minimumFractionDigits:0,maximumFractionDigits:0});
+const nf=n=>Number(n||0).toLocaleString('ms-MY');
+const BLN=['Jan','Feb','Mac','Apr','Mei','Jun','Jul','Ogo','Sep','Okt','Nov','Dis'];
+const tgl=s=>{if(!s)return '';const [y,m,d]=s.split('-');return +d+' '+BLN[+m-1]+' '+y};
+const todayS=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const msg=(el,t,ok)=>{el.textContent=t;el.className='msg '+(ok?'ok':'err')};const clr=el=>el.className='msg';
+let token=store.get('token',''),S=null,YR=new Date().getFullYear(),view='home',back='home',aktaTab='852',ksTab='giliran';
+
+async function api(action,data){
+  $('#load').classList.add('on');
+  try{const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action,data,token})}).then(r=>r.json());
+    if(!r.ok){if(r.error==='SESI'){logout('Sesi tamat. Sila log masuk semula.');throw new Error('SESI')}throw new Error(r.error)}return r.data}
+  catch(e){if(e.message==='Failed to fetch')throw new Error('Tiada sambungan internet.');throw e}
+  finally{$('#load').classList.remove('on')}
+}
+function go(v){view=v;$$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));$$('.nav [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));scrollTo(0,0);
+  if(v==='home')renderHome();if(v==='akta')renderAkta();if(v==='ks')renderKs();if(v==='saya')renderSaya()}
+$$('.nav [data-v]').forEach(b=>b.onclick=()=>go(b.dataset.v));
+
+// ======================= LOG MASUK =======================
+let emelOtp='';
+$('#fE').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;emelOtp=e.target.emel.value.trim();
+  try{const r=await api('mintaOtp',{emel:emelOtp});msg($('#mLogin'),r.mesej,1);$('#fE').hidden=true;$('#fO').hidden=false;$('#fO').kod.focus()}catch(x){msg($('#mLogin'),x.message)}b.disabled=false};
+$('#fO').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;
+  try{const r=await api('sahOtp',{emel:emelOtp,kod:e.target.kod.value.trim()});token=r.token;store.set('token',token);e.target.reset();clr($('#mLogin'));$('#fO').hidden=true;$('#fE').hidden=false;await muat()}catch(x){msg($('#mLogin'),x.message)}b.disabled=false};
+$('#btnSemula').onclick=()=>{$('#fO').hidden=true;$('#fE').hidden=false;clr($('#mLogin'))};
+function logout(t){if(token)fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'logKeluar',token})}).catch(()=>{});
+  token='';S=null;store.del('token');store.del('cache');document.body.classList.add('out');$('#yr').hidden=$('#btnRef').hidden=true;$('#sub').textContent='PK Titiwangsa';go('login');if(t)msg($('#mLogin'),t)}
+
+async function muat(){
+  try{S=await api('data',{});store.set('cache',S);siap()}catch(x){if(x.message!=='SESI'&&!S)logout(x.message)}
+}
+function siap(){
+  document.body.classList.remove('out');$('#yr').hidden=$('#btnRef').hidden=false;
+  const U=S.user;$('#sub').textContent=(U.nama||U.emel)+' · '+peranan(U);
+  $('#navKs').hidden=!(U.io||isAll()||U.peranan==='PENYELIA');
+  const yrs=new Set([new Date().getFullYear()]);S.kes.forEach(k=>{const y=yearOf(k);if(y)yrs.add(y)});S.ops.forEach(o=>yrs.add(+o.tarikh.slice(0,4)));
+  $('#yr').innerHTML=[...yrs].sort((a,b)=>b-a).map(y=>`<option${y===YR?' selected':''}>${y}</option>`).join('');
+  if(view==='login'||!$('#v-'+view).classList.contains('on')||view==='form')go('home');else go(view);
+}
+$('#yr').onchange=e=>{YR=+e.target.value;go(view==='form'?'home':view)};
+$('#btnRef').onclick=()=>muat();
+
+// ======================= KIRAAN =======================
+const isAll=()=>['KETUA','PENTADBIR'].includes(S.user.peranan);
+const peranan=u=>({PEGAWAI:'Pegawai',PENYELIA:'Penyelia',KETUA:'Ketua jabatan',PENTADBIR:'Pentadbir'})[u.peranan]+(u.io?' · IO':'');
+const U_=e=>S.pengguna.find(p=>p.emel===e);
+const nama=e=>{const p=U_(e);return p?(p.nama||p.emel):(e||'—')};
+const yearOf=k=>+((k.tNotis||k.tKompaun||k.tKS||'').slice(0,4))||0;
+const kesYr=k=>yearOf(k)===YR;
+const opsYr=o=>+o.tarikh.slice(0,4)===YR;
+const AKTA_GRP={'852':['AKPMDKA','PPKHT'],'281':['AM','PPM','PPKM'],'154':['APSPP'],'342':['APPPB']};
+const AKTA_NAMA={'852':'Akta 852','281':'Akta 281','154':'Akta 154','342':'Akta 342'};
+const grpOf=a=>Object.keys(AKTA_GRP).find(g=>AKTA_GRP[g].includes(a))||'';
+function elapsed(){const n=new Date(),y=n.getFullYear();if(YR<y)return 1;if(YR>y)return 0;const s=new Date(y,0,1),e=new Date(y+1,0,1);return (n-s)/(e-s)}
+function prestasi(emel){
+  const ops=S.ops.filter(o=>opsYr(o)&&o.peserta.includes(emel));
+  const kes=S.kes.filter(k=>kesYr(k)&&k.pegawaiEmel===emel);
+  const sas=S.sasaran.find(s=>s.emel===emel&&s.tahun===YR)||{ops:0,premis:0};
+  const kmp=kes.filter(k=>k.tKompaun);
+  return {ops:ops.length,premis:ops.reduce((s,o)=>s+o.premis+o.talian,0),sOps:sas.ops,sPremis:sas.premis,notis:kes.filter(k=>k.noNotis||k.tNotis).length,
+    kompaun:kmp.length,tawar:kmp.reduce((s,k)=>s+k.tawar,0),bayar:kes.reduce((s,k)=>s+k.bayar,0),opsList:ops,kes};
+}
+function rentak(actual,target){if(!target)return {pc:0,cls:'',exp:0};const exp=target*elapsed(),pc=Math.round(actual/target*100),r=exp?actual/exp:1;return {pc,cls:r>=1?'ok':r>=.7?'amb':'red',exp:Math.min(100,elapsed()*100)}}
+function bar(actual,target){const r=rentak(actual,target);return `<div class="prog" role="img" aria-label="${actual} daripada ${target}"><b class="${r.cls}" style="width:${Math.min(100,r.pc)}%"></b>${target&&YR===new Date().getFullYear()?`<i style="left:${r.exp}%"></i>`:''}</div>`}
+const tile=(l,v,s)=>`<div class="card tile"><span class="l">${esc(l)}</span><span class="v num">${v}</span>${s?`<span class="s">${s}</span>`:''}</div>`;
+function bulanan(opsArr,kesArr){const a=Array(12).fill(0),b=Array(12).fill(0);opsArr.forEach(o=>a[+o.tarikh.slice(5,7)-1]++);kesArr.forEach(k=>{const d=k.tNotis||k.tKompaun;if(d)b[+d.slice(5,7)-1]++});
+  const mx=Math.max(1,...a,...b);return `<div class="months">${a.map((v,i)=>`<div class="m" title="${BLN[i]}: ${v} OPS, ${b[i]} notis/kompaun"><div class="bb"><b style="height:${v/mx*100}%"></b><b class="n" style="height:${b[i]/mx*100}%"></b></div><span>${BLN[i].slice(0,1)}</span></div>`).join('')}</div><div class="legend"><span><i style="background:var(--k1)"></i>OPS</span><span><i style="background:var(--amb)"></i>Notis/kompaun</span></div>`}
+const tone=s=>/lewat/.test(s)?'red':/belum|Menunggu|Notis direkod/.test(s)?'amb':/dibayar|ditutup|Keputusan/.test(s)?'ok':/NFA/.test(s)?'grey':'';
+
+// ======================= UTAMA =======================
+function kadPeribadi(emel,judul){
+  const p=prestasi(emel),ro=rentak(p.ops,p.sOps),rp=rentak(p.premis,p.sPremis);
+  return `<h3 class="h3">${esc(judul)}</h3>
+  <div class="two">
+   <div class="card kpi"><span class="note">Operasi disertai ${YR}</span><div class="row" style="align-items:baseline"><span class="v num">${p.ops}</span><span class="note num">/ ${p.sOps||'—'} sasaran${p.sOps?' · '+ro.pc+'%':''}</span></div>${p.sOps?bar(p.ops,p.sOps):'<p class="note" style="margin:0">Sasaran belum ditetapkan.</p>'}</div>
+   <div class="card kpi"><span class="note">Premis & platform diperiksa</span><div class="row" style="align-items:baseline"><span class="v num">${nf(p.premis)}</span><span class="note num">/ ${p.sPremis?nf(p.sPremis):'—'}${p.sPremis?' · '+rp.pc+'%':''}</span></div>${p.sPremis?bar(p.premis,p.sPremis):'<p class="note" style="margin:0">Sasaran belum ditetapkan.</p>'}</div>
+  </div>
+  <div class="tiles" style="margin-top:10px">${tile('Notis dikeluarkan',nf(p.notis))}${tile('Kompaun dikeluarkan',nf(p.kompaun))}${tile('Kompaun ditawar',rm(p.tawar))}${tile('Kompaun dikutip',rm(p.bayar),p.tawar?Math.round(p.bayar/p.tawar*100)+'% kutipan':'')}</div>
+  <div class="card" style="margin-top:10px"><span class="note">Aktiviti bulanan ${YR}</span>${bulanan(p.opsList,p.kes)}</div>`;
+}
+function kadMember(u){const p=prestasi(u.emel),r=rentak(p.ops,p.sOps);
+  return `<button class="card mem" data-mem="${esc(u.emel)}"><div class="row"><h3>${esc(u.nama||u.emel)}</h3><span class="sp"></span>${p.sOps?`<span class="pill ${r.cls}">${r.pc}%</span>`:'<span class="pill grey">tiada sasaran</span>'}</div>
+   <div class="note">${esc(u.gred||'')} · OPS ${p.ops}/${p.sOps||'—'} · premis ${nf(p.premis)} · notis ${p.notis} · kompaun ${rm(p.tawar)}</div>${p.sOps?bar(p.ops,p.sOps):''}</button>`}
+function perluTindakan(list){
+  const now=todayS(),seminggu=new Date(Date.now()-7*864e5).toISOString().slice(0,10);
+  const L=list.filter(k=>k.status==='Kompaun lewat bayar'||(!k.io&&(k.tNotis||k.tKompaun||'')<seminggu&&!k.ks&&!k.tBayar));
+  if(!L.length)return '<p class="note">Tiada kes yang perlu tindakan segera.</p>';
+  return `<div class="act">${L.slice(0,12).map(k=>`<button class="card rec" data-id="${esc(k.id)}"><div class="row"><b>${esc(k.noNotis||k.noKompaun||k.ks)}</b><span class="sp"></span><span class="pill ${k.status==='Kompaun lewat bayar'?'red':'amb'}">${k.status==='Kompaun lewat bayar'?'Kompaun lewat bayar':'Belum ada IO > 7 hari'}</span></div><span class="m">${esc(k.akta)} ${esc(k.seksyen)} · ${esc(nama(k.pegawaiEmel))}</span></button>`).join('')}${L.length>12?`<p class="note">+${L.length-12} lagi</p>`:''}</div>`;
+}
+function renderHome(){
+  const U=S.user;let h=`<h2 class="h2">Selamat datang, ${esc(U.nama||U.emel)}</h2>`;
+  if(isAll()){
+    const K=S.kes.filter(kesYr),O=S.ops.filter(opsYr),kmp=K.filter(k=>k.tKompaun),taw=kmp.reduce((s,k)=>s+k.tawar,0),bay=K.reduce((s,k)=>s+k.bayar,0);
+    h+=`<h3 class="h3" style="margin-top:6px">PK Titiwangsa · ${YR}</h3>
+    <div class="tiles">${tile('Operasi',nf(O.length),nf(O.filter(o=>o.jenis==='OPERASI').length)+' operasi khas')}${tile('Premis diperiksa',nf(O.reduce((s,o)=>s+o.premis,0)),nf(O.reduce((s,o)=>s+o.talian,0))+' platform dalam talian')}
+     ${tile('Premis ditutup',nf(O.reduce((s,o)=>s+o.tutup,0)))}${tile('Nilai sitaan',rm(O.reduce((s,o)=>s+o.sita,0)),nf(O.reduce((s,o)=>s+o.item,0))+' item')}
+     ${tile('Notis dikeluarkan',nf(K.filter(k=>k.noNotis||k.tNotis).length))}${tile('Kompaun ditawar',rm(taw),nf(kmp.length)+' kompaun')}${tile('Kompaun dikutip',rm(bay),taw?Math.round(bay/taw*100)+'% kutipan':'')}${tile('Kompaun lewat bayar',nf(K.filter(k=>k.status==='Kompaun lewat bayar').length))}
+     ${tile('KS dibuka',nf(K.filter(k=>k.ks).length))}${tile('KS ditutup',nf(K.filter(k=>k.tTutup).length))}${tile('Di mahkamah',nf(K.filter(k=>/mahkamah/.test(k.status)).length))}${tile('Menunggu IO',nf(K.filter(k=>!k.io).length))}</div>
+    <div class="card" style="margin-top:10px"><span class="note">Trend bulanan PK ${YR}</span>${bulanan(O,K)}</div>`;
+    const units=[...new Set(S.pengguna.filter(p=>p.status==='AKTIF'&&p.unit).map(p=>p.unit))].sort();
+    if(units.length){h+=`<h3 class="h3">Prestasi unit</h3><div class="card">${units.map(un=>{const m=S.pengguna.filter(p=>p.unit===un&&p.status==='AKTIF');const a=m.reduce((s,p)=>s+prestasi(p.emel).ops,0),t=m.reduce((s,p)=>s+prestasi(p.emel).sOps,0),r=rentak(a,t);
+      return `<div class="hbar"><span>${esc(un)} <span class="note">(${m.length})</span></span><span class="num">${a} / ${t||'—'}${t?' · '+r.pc+'%':''}</span>${bar(a,t)}</div>`}).join('')}</div>`}
+    const peg=S.pengguna.filter(p=>p.status==='AKTIF'&&p.peranan!=='KETUA').map(p=>({p,x:prestasi(p.emel)})).filter(o=>o.x.sOps||o.x.ops).sort((a,b)=>(b.x.sOps?b.x.ops/b.x.sOps:0)-(a.x.sOps?a.x.ops/a.x.sOps:0));
+    h+=`<h3 class="h3">Kedudukan pegawai (OPS vs sasaran)</h3><div class="list">${peg.map(o=>kadMember(o.p)).join('')||'<p class="note">Tiada data.</p>'}</div>
+    <h3 class="h3">Perlu tindakan</h3>${perluTindakan(S.kes)}`;
+  }
+  if(U.peranan==='PENYELIA'){
+    const m=S.pengguna.filter(p=>p.unit===U.unit&&p.status==='AKTIF'&&p.emel!==U.emel);
+    const a=m.reduce((s,p)=>s+prestasi(p.emel).ops,0),t=m.reduce((s,p)=>s+prestasi(p.emel).sOps,0),r=rentak(a,t);
+    const K=S.kes.filter(k=>kesYr(k)&&m.some(p=>p.emel===k.pegawaiEmel));
+    h+=`<h3 class="h3" style="margin-top:6px">${/^unit/i.test(U.unit)?'':'Unit '}${esc(U.unit||'—')} · ${YR}</h3>
+    <div class="tiles">${tile('Anggota',nf(m.length))}${tile('OPS unit',nf(a),t?r.pc+'% sasaran':'')}${tile('Notis',nf(K.filter(k=>k.noNotis||k.tNotis).length))}${tile('Kompaun dikutip',rm(K.reduce((s,k)=>s+k.bayar,0)))}</div>
+    <h3 class="h3">Anak buah</h3><div class="list">${m.map(kadMember).join('')||'<p class="note">Tiada anggota dalam unit ini. Minta pentadbir tetapkan unit.</p>'}</div>
+    <h3 class="h3">Perlu tindakan</h3>${perluTindakan(S.kes.filter(k=>m.some(p=>p.emel===k.pegawaiEmel)))}`;
+  }
+  if(!isAll())h+=kadPeribadi(U.emel,'Prestasi saya · '+YR);
+  const mine=S.kes.filter(k=>k.pegawaiEmel===U.emel).sort((a,b)=>(b.tNotis||b.tKompaun)>(a.tNotis||a.tKompaun)?1:-1).slice(0,5);
+  if(!isAll())h+=`<h3 class="h3">Rekod terkini saya</h3><div class="list">${mine.map(recCard).join('')||'<p class="note">Belum ada rekod. Tekan + untuk rekod notis atau kompaun.</p>'}</div>`;
+  $('#home').innerHTML=h;
+}
+function recCard(k){return `<button class="card rec" data-id="${esc(k.id)}"><div class="row"><h3>${esc(k.noNotis||k.noKompaun||k.ks||'(tiada no.)')}</h3><span class="sp"></span><span class="pill ${tone(k.status)}">${esc(k.status)}</span></div>
+ <span class="m">${esc(k.akta)} ${esc(k.seksyen)} · ${esc(tgl(k.tNotis||k.tKompaun))}${k.tawar?' · '+rm(k.tawar):''}</span><span class="m">${isAll()||S.user.peranan==='PENYELIA'||S.user.io?'Pegawai: '+esc(nama(k.pegawaiEmel)||k.pegawai)+' · ':''}IO: ${k.io?esc(nama(k.io)):'belum'}${k.ks?' · KS '+esc(k.ks):''}</span></button>`}
+document.addEventListener('click',e=>{const r=e.target.closest('[data-id]');if(r)bukaRekod(r.dataset.id);const m=e.target.closest('[data-mem]');if(m)bukaAhli(m.dataset.mem)});
+function bukaAhli(emel){const u=U_(emel);back=view;$('#fTitle').textContent=u?u.nama:emel;$('#fSub').textContent=[u&&u.gred,u&&u.unit].filter(Boolean).join(' · ');$('#fPill').innerHTML='';
+  $('#fTop').innerHTML=kadPeribadi(emel,'Prestasi '+YR)+`<h3 class="h3">Rekod notis / kompaun</h3><div class="list">${S.kes.filter(k=>k.pegawaiEmel===emel&&kesYr(k)).map(recCard).join('')||'<p class="note">Tiada rekod.</p>'}</div>`;
+  $('#fMain').innerHTML='';$('#fBar').innerHTML='';clr($('#mForm'));go('form')}
+$('#btnBack').onclick=()=>go(back);
+
+// ======================= AKTA =======================
+function renderAkta(){
+  $('#aktaTabs').innerHTML=['852','281','154','342'].map(g=>`<button class="tab${aktaTab===g?' on':''}" data-g="${g}">${AKTA_NAMA[g]}</button>`).join('');
+  const K=S.kes.filter(k=>kesYr(k)&&grpOf(k.akta)===aktaTab),O=S.ops.filter(o=>opsYr(o)&&AKTA_GRP[aktaTab].includes(o.akta));
+  const kmp=K.filter(k=>k.tKompaun),taw=kmp.reduce((s,k)=>s+k.tawar,0),bay=K.reduce((s,k)=>s+k.bayar,0);
+  const sek={};K.forEach(k=>{const s=(k.akta+' '+k.seksyen).trim();sek[s]=(sek[s]||0)+1});const mx=Math.max(1,...Object.values(sek));
+  const st={};K.forEach(k=>st[k.status]=(st[k.status]||0)+1);
+  $('#akta').innerHTML=`<p class="note" style="margin:0 0 10px">${isAll()?'Seluruh PK':S.user.peranan==='PENYELIA'?'Unit anda':'Rekod anda'} · ${YR}</p>
+  <div class="tiles">${tile('Operasi',nf(O.length),nf(O.reduce((s,o)=>s+o.premis+o.talian,0))+' premis/platform')}${tile('Notis',nf(K.filter(k=>k.noNotis||k.tNotis).length))}${tile('Kompaun',rm(taw),'dikutip '+rm(bay))}${tile('KS dibuka',nf(K.filter(k=>k.ks).length),nf(K.filter(k=>/mahkamah/.test(k.status)).length)+' di mahkamah')}</div>
+  <h3 class="h3">Pecahan seksyen</h3><div class="card">${Object.entries(sek).sort((a,b)=>b[1]-a[1]).map(([s,n])=>`<div class="hbar"><span>${esc(s||'(tiada seksyen)')}</span><span class="num">${n}</span><div class="prog"><b style="width:${n/mx*100}%"></b></div></div>`).join('')||'<p class="note">Tiada rekod.</p>'}</div>
+  <h3 class="h3">Status</h3><div class="row">${Object.entries(st).map(([s,n])=>`<span class="pill ${tone(s)}">${esc(s)} · ${n}</span>`).join('')||'<span class="note">—</span>'}</div>
+  <h3 class="h3">Rekod</h3><div class="list">${K.sort((a,b)=>(b.tNotis||b.tKompaun)>(a.tNotis||a.tKompaun)?1:-1).slice(0,100).map(recCard).join('')||'<p class="empty">Tiada rekod.</p>'}</div>`;
+}
+$('#aktaTabs').onclick=e=>{const b=e.target.closest('[data-g]');if(b){aktaTab=b.dataset.g;renderAkta()}};
+
+// ======================= KS =======================
+function renderKs(){
+  const U=S.user,T=[['giliran','Belum ada IO'],['saya','KS saya'],['aktif','Dalam siasatan'],['tutup','Ditutup']];
+  $('#ksTabs').innerHTML=T.map(([k,l])=>`<button class="tab${ksTab===k?' on':''}" data-t="${k}">${l}</button>`).join('');
+  const q=$('#ksQ').value.trim().toLowerCase();
+  const L=S.kes.filter(k=>ksTab==='giliran'?!k.io:ksTab==='saya'?k.io===U.emel&&!k.tTutup:ksTab==='aktif'?k.io&&!k.tTutup:!!k.tTutup)
+    .filter(k=>!q||[k.noNotis,k.noKompaun,k.ks,k.seksyen,k.akta,k.pegawai].join(' ').toLowerCase().includes(q))
+    .sort((a,b)=>(a.tNotis||a.tKompaun)>(b.tNotis||b.tKompaun)?1:-1);
+  $('#ksList').innerHTML=L.slice(0,150).map(recCard).join('')||'<p class="empty">Tiada rekod.</p>';
+}
+$('#ksTabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){ksTab=b.dataset.t;renderKs()}};
+$('#ksQ').oninput=renderKs;
+
+// ======================= MEDAN =======================
+const YN=['ADA','TIADA'];
+const optN=v=>({AKPMDKA:S.ruj.seksyen.A852,PPKHT:S.ruj.seksyen.A852,AM:S.ruj.seksyen.A281,PPM:S.ruj.seksyen.PER281,PPKM:S.ruj.seksyen.PER281,APSPP:S.ruj.seksyen.A154,APPPB:S.ruj.seksyen.A342})[v.M]||[];
+const optO=v=>/AKPMDKA|PPKHT/.test(v.M)?S.ruj.seksyen.PER852:/APSPP|APPPB/.test(v.M)?['Tiada']:null;
+const optS=v=>/AKPMDKA|PPKHT/.test(v.M)?S.ruj.produk:['Tidak Berkenaan'];
+const SEK_NOTIS=[
+ ['Notis',()=>1,[['E','Notis dikeluarkan','s',{o:YN}],['F','No. notis','t',{if:v=>v.E!=='TIADA'}],['G','Tarikh notis','d',{if:v=>v.E!=='TIADA'}],['H','Masa notis','h',{if:v=>v.E!=='TIADA'}],['J','Tarikh pesalah perlu hadir di mahkamah','d',{if:v=>v.E!=='TIADA'}],['K','Barang kes','s',{o:YN}],['L','No. rujukan barang kes','t',{if:v=>v.K==='ADA'}]]],
+ ['Kesalahan',()=>1,[['M','Akta / peraturan','s',{o:()=>S.ruj.akta,req:1}],['N','Subseksyen','s',{o:optN}],['O','Perenggan / subperaturan','s',{o:optO}],['P','Tarikh kesalahan','d'],['Q','Masa kesalahan','h'],['R','Cara kesalahan','s',{o:['DALAM TALIAN','PREMIS FIZIKAL']}],['S','Jenis produk merokok','s',{o:optS}],['T','Nama premis & alamat tempat kesalahan','a',{full:1}],['U','Kategori kesalahan','s',{o:['BOLEH KOMPAUN','TIDAK BOLEH KOMPAUN']}]]],
+ ['Pesalah',()=>1,[['V','Nama penuh pesalah','t',{full:1}],['W','Jenis dokumen pengenalan','s',{o:['Kad Pengenalan','Passport','UNHCR','SSM']}],['X','No. dokumen pengenalan','t'],['Y','Alamat tempat tinggal semasa','a',{full:1}]]],
+ ['Kompaun',v=>v.U!=='TIDAK BOLEH KOMPAUN'||v.AC,[['AC','Tarikh kompaun dikeluarkan','d'],['AD','No. rujukan kompaun','t'],['AE','Amaun ditawarkan (RM)','n'],['AF','Tarikh akhir tawaran','d'],['AG','Tarikh kompaun dibayar','d'],['AH','No. resit','t'],['AI','Pejabat penerima bayaran','t'],['AJ','Amaun dibayar (RM)','n']]]
+];
+const SEK_KS=[
+ ['Kertas siasatan',()=>1,[['C','No. rujukan kertas siasatan','t'],['D','Tarikh KS dibuka','d']]],
+ ...SEK_NOTIS.slice(0,3),
+ ['Izin kompaun (TPR)',v=>v.U==='BOLEH KOMPAUN'||v.Z||v.AB,[['Z','Tarikh keputusan TPR (izin kompaun)','d'],['AA','No. rujukan TPR','t'],['AB','Keputusan TPR','s',{o:['KOMPAUN','NFA']}]]],
+ ['Kompaun & bayaran',v=>v.AB==='KOMPAUN'||v.AC,SEK_NOTIS[3][2]],
+ ['Izin dakwa (TPR)',v=>v.U==='TIDAK BOLEH KOMPAUN'||v.AK||(v.AC&&!v.AG&&v.AF&&v.AF<todayS()),[['AK','Tarikh KS dirujuk ke TPR (izin dakwa)','d'],['AL','Tarikh keputusan TPR','d'],['AM','No. rujukan TPR','t'],['AN','Keputusan TPR','s',{o:['DAKWA','NFA']}],['AO','Tarikh KS diterima daripada TPR/JKN','d'],['AP','Sebab NFA oleh TPR','a',{full:1,if:v=>v.AN==='NFA'}]]],
+ ['Mahkamah',v=>v.AN==='DAKWA'||v.AQ,[['AQ','Tarikh kes didaftar di mahkamah','d'],['AR','Nama mahkamah','t'],['AS','Nombor saman','t'],['AT','Tarikh sebutan pertama','d'],['AU','Kategori pendakwaan','s',{o:['SEBUTAN','BICARA']}],['AV','Tarikh sebutan/bicara terkini','d'],['AW','Tarikh waran tangkap','d'],['AX','Tarikh keputusan mahkamah','d'],['AY','Keputusan mahkamah','s',{o:['A&D','DNAA','TARIK BALIK','HUKUMAN']}],
+  ['AZ','Kategori hukuman','s',{o:['Denda','Penjara','Denda dan penjara','Khidmat Masyarakat','Lain-Lain (Nyatakan Dalam Catatan)'],if:v=>v.AY==='HUKUMAN'}],['BA','Amaun denda (RM)','n',{if:v=>v.AY==='HUKUMAN'}],['BB','Penjara (hari)','n',{if:v=>v.AY==='HUKUMAN'}],['BC','Sebab A&D','a',{full:1,if:v=>v.AY==='A&D'}],['BD','Sebab DNAA','a',{full:1,if:v=>v.AY==='DNAA'}],['BE','Sebab tarik balik','a',{full:1,if:v=>v.AY==='TARIK BALIK'}]]],
+ ['Penutupan',()=>1,[['BF','Tarikh KS ditutup','d'],['BG','Catatan','a',{full:1}]]]
+];
+const TRIG=['E','K','M','U','Z','AB','AC','AF','AG','AK','AN','AQ','AY'];
+let F={sek:null,V:{},ro:false,all:false,mode:'',id:null};
+function fieldHtml(f){const [L,lab,t,x={}]=f,V=F.V,val=V[L]??'',dis=F.ro?' disabled':'';
+  let o=t==='s'?x.o:null;if(typeof o==='function')o=o(V);let inp;
+  if(t==='s'&&o){const list=val&&!o.includes(val)?[val,...o]:o;inp=`<select name="${L}"${dis}><option value="">— pilih —</option>${list.map(v=>`<option${v===val?' selected':''}>${esc(v)}</option>`).join('')}</select>`}
+  else if(t==='a')inp=`<textarea name="${L}" rows="2"${dis}>${esc(val)}</textarea>`;
+  else inp=`<input name="${L}" type="${t==='d'?'date':t==='h'?'time':'text'}"${t==='n'?' inputmode="decimal"':''} value="${esc(val)}"${dis}>`;
+  return `<label class="fl${x.full?' full':''}">${esc(lab)}${x.req?' *':''}${inp}</label>`}
+function renderSek(){let no=0;$('#fMain').innerHTML=F.sek.map(([n,show,fs])=>{if(!F.all&&!show(F.V))return '';const ff=fs.filter(f=>F.all||!f[3]||!f[3].if||f[3].if(F.V));if(!ff.length)return '';
+  return `<div class="sec-h"><b>${++no}</b><h3>${esc(n)}</h3></div><div class="card fg">${ff.map(fieldHtml).join('')}</div>`}).join('')}
+$('#fMain').addEventListener('input',e=>{const n=e.target.name;if(n&&F.V)F.V[n]=e.target.value});
+$('#fMain').addEventListener('change',e=>{const n=e.target.name;if(!n||!F.sek)return;F.V[n]=e.target.value;if(n==='M'){F.V.N='';F.V.O='';F.V.S=''}if(TRIG.includes(n)){const y=scrollY;renderSek();scrollTo(0,y)}});
+
+// ======================= REKOD (NOTIS / KS) =======================
+function bukaNotisBaru(){back=view;F={sek:SEK_NOTIS,V:{E:'ADA',K:'TIADA',G:todayS()},ro:false,all:false,mode:'notis',id:null};
+  $('#fTitle').textContent='Notis / kompaun baharu';$('#fSub').textContent='Rekod akan disimpan ke tab akta yang dipilih dan masuk giliran IO.';$('#fPill').innerHTML='';
+  $('#fTop').innerHTML=isAll()?`<label class="fl" style="margin-top:8px">Pegawai yang mengeluarkan<select id="pegSel">${S.pengguna.filter(p=>p.status==='AKTIF').map(p=>`<option value="${esc(p.emel)}"${p.emel===S.user.emel?' selected':''}>${esc(p.nama)}</option>`).join('')}</select></label>`:'';
+  renderSek();$('#fBar').innerHTML='<button class="btn" id="bSave">Simpan rekod</button>';clr($('#mForm'));go('form')}
+async function bukaRekod(id){
+  try{const d=await api('dapatKes',{id});const k=d.ringkas;back=view==='form'?back:view;
+    const mode=d.bolehKS?'ks':d.bolehNotis?'notis':'ro';
+    F={sek:mode==='ks'?SEK_KS:SEK_NOTIS,V:d.rekod,ro:mode==='ro',all:false,mode,id};
+    $('#fTitle').textContent=k.noNotis||k.noKompaun||k.ks||'Rekod';$('#fSub').textContent=`${k.sheet} · ${k.akta} ${k.seksyen} · pegawai ${nama(k.pegawaiEmel)||k.pegawai}`;
+    $('#fPill').innerHTML=`<span class="pill ${tone(k.status)}">${esc(k.status)}</span>`;
+    let top=`<p class="note" style="margin:4px 0">IO: <b>${k.io?esc(nama(k.io)):'belum ditetapkan'}</b>${k.ks?' · KS '+esc(k.ks):''}</p>`;
+    if(!k.io&&S.user.io)top+=`<button class="btn sm" id="bAmbil" style="margin:6px 0">Ambil sebagai IO saya</button>`;
+    if(!k.io&&(isAll()||S.user.peranan==='PENYELIA')){const ios=S.pengguna.filter(p=>p.io&&p.status==='AKTIF');top+=`<div class="row" style="margin:6px 0"><select id="ioSel" class="srch" style="margin:0;flex:1"><option value="">— tetapkan IO —</option>${ios.map(p=>`<option value="${esc(p.emel)}">${esc(p.nama)}</option>`).join('')}</select><button class="btn sm" id="bTetap">Tetapkan</button></div>`}
+    if(mode==='notis'&&k.pegawaiEmel===S.user.emel)top+='<p class="note">Anda boleh kemas kini rekod ini sehingga IO mengambilnya.</p>';
+    top+=`<label class="tog"><input type="checkbox" id="showAll"> Tunjuk semua bahagian</label>`;
+    $('#fTop').innerHTML=top;renderSek();
+    $('#fBar').innerHTML=mode==='ro'?'':`<button class="btn" id="bSave">${mode==='ks'?'Simpan kertas siasatan':'Simpan perubahan'}</button>`;clr($('#mForm'));go('form');
+  }catch(x){if(x.message!=='SESI')alert2(x.message)}
+}
+function alert2(t){const m=$('#mForm');if(view==='form')msg(m,t);else{const el=document.createElement('div');el.className='msg err';el.textContent=t;$('#v-'+view).prepend(el);setTimeout(()=>el.remove(),5000)}}
+$('#fTop').addEventListener('change',e=>{if(e.target.id==='showAll'){F.all=e.target.checked;renderSek()}});
+$('#fTop').addEventListener('click',async e=>{
+  if(e.target.id==='bAmbil'||e.target.id==='bTetap'){const b=e.target;b.disabled=true;
+    try{const io=e.target.id==='bTetap'?$('#ioSel').value:'';if(e.target.id==='bTetap'&&!io)throw new Error('Pilih IO dahulu.');
+      await api('ambilKes',{id:F.id,ioEmel:io||undefined});await muatSenyap();await bukaRekod(F.id);msg($('#mForm'),'IO ditetapkan.',1)}catch(x){if(x.message!=='SESI')msg($('#mForm'),x.message)}b.disabled=false}});
+$('#fBar').addEventListener('click',async e=>{if(e.target.id!=='bSave')return;const b=e.target;clr($('#mForm'));
+  if(F.mode==='ops')return simpanOps(b);
+  const V=F.V;if(!V.M)return msg($('#mForm'),'Sila pilih akta / peraturan.');
+  if(F.mode!=='ks'&&!V.F&&!V.AD)return msg($('#mForm'),'Isi No. notis atau No. rujukan kompaun.');
+  for(const L of ['AE','AJ','BA','BB'])if(V[L]&&isNaN(Number(String(V[L]).replace(/[, ]/g,''))))return msg($('#mForm'),'Nilai nombor tidak sah dalam medan amaun.');
+  b.disabled=true;
+  try{if(F.mode==='ks')await api('simpanKS',{id:F.id,rekod:V});
+    else{const r=await api('simpanNotis',{id:F.id||undefined,rekod:V,pegawaiEmel:$('#pegSel')?$('#pegSel').value:undefined});F.id=r.id}
+    await muatSenyap();msg($('#mForm'),'Disimpan.',1);await bukaRekod(F.id);msg($('#mForm'),'Disimpan.',1)}
+  catch(x){if(x.message!=='SESI')msg($('#mForm'),x.message)}b.disabled=false});
+async function muatSenyap(){try{S=await api('data',{});store.set('cache',S)}catch(x){}}
+
+// ======================= OPS =======================
+const OPSF=[['C','Tarikh penguatkuasaan','d',1],['D','Akta / peraturan','s',1,['AKPMDKA','AM','APSPP','APPPB']],['E','Jenis penguatkuasaan','s',0,['RUTIN','OPERASI']],['F','Arahan penguatkuasaan','s',0,['KKM','JKN','PK']],['G','Peringkat aktiviti','s',0,['DAERAH','NEGERI','KEBANGSAAN']],
+ ['H','Premis fizikal diperiksa','n'],['I','Platform dalam talian diperiksa','n'],['J','Premis ditutup','n'],['K','Notis kesalahan','n'],['L','Item disita','n'],['M','Nilai sitaan (RM)','n'],
+ ['S','Lain-lain jawatan KKM (tambahan, bukan pengguna portal)','n'],['T','Senaraikan lain-lain jawatan KKM','t'],['V','Anggota agensi luar','n'],['W','Bilangan agensi luar','n'],['X','Senaraikan agensi luar','t']];
+const GRED={'PKP':'PKP','PPKP U7':'U7','PPKP U6':'U6','PPKP U5':'U5','PKA':'PKA'};
+function bukaOps(o){back=view;F={mode:'ops',id:o?o.id:null,sek:null,V:{}};
+  $('#fTitle').textContent=o?'Operasi '+tgl(o.tarikh):'Rekod operasi baharu';$('#fSub').textContent='Bilangan PKP, PPKP U7/U6/U5 dan PKA dikira automatik daripada peserta yang dipilih.';$('#fPill').innerHTML='';
+  const v=o?{C:o.tarikh,D:o.akta,E:o.jenis,F:o.arahan,G:o.peringkat,H:o.premis,I:o.talian,J:o.tutup,K:o.notis,L:o.item,M:o.sita,T:o.T,V:o.V,W:o.W,X:o.X,S:Math.max(0,o.S-(o.peserta||[]).filter(e=>{const p=U_(e);return p&&!GRED[p.gred]}).length)}:{C:todayS()};
+  const pes=new Set(o?o.peserta:[S.user.emel]);
+  $('#fTop').innerHTML='';
+  $('#fMain').innerHTML=`<div class="card fg" style="margin-top:8px">${OPSF.map(([L,lab,t,req,op])=>`<label class="fl${t==='t'?' full':''}">${esc(lab)}${req?' *':''}${t==='s'?`<select name="${L}"><option value="">— pilih —</option>${op.map(x=>`<option${String(v[L]??'')===x?' selected':''}>${x}</option>`).join('')}</select>`:`<input name="${L}" type="${t==='d'?'date':'text'}"${t==='n'?' inputmode="numeric" placeholder="0"':''} value="${esc(v[L]??'')}">`}</label>`).join('')}</div>
+   <div class="sec-h"><b>P</b><h3>Peserta KKM</h3></div><input class="srch" id="pesQ" type="search" placeholder="Cari nama atau unit…"><div class="pes" id="pesL">${S.pengguna.filter(p=>p.status==='AKTIF').sort((a,b)=>(a.unit+a.nama).localeCompare(b.unit+b.nama)).map(p=>`<label data-q="${esc((p.nama+' '+p.unit+' '+p.gred).toLowerCase())}"><input type="checkbox" value="${esc(p.emel)}"${pes.has(p.emel)?' checked':''}><span>${esc(p.nama)}</span><span class="u">${esc(p.gred||'—')}<br>${esc(p.unit||'')}</span></label>`).join('')}</div>
+   <p class="note" id="pesSum" style="margin-top:8px"></p>`;
+  pesSum();$('#fBar').innerHTML='<button class="btn" id="bSave">Simpan rekod OPS</button>';clr($('#mForm'));go('form')}
+function pesSum(){const sel=$$('#pesL input:checked').map(i=>i.value),c={PKP:0,U7:0,U6:0,U5:0,PKA:0,Lain:0};sel.forEach(e=>{const p=U_(e);c[p&&GRED[p.gred]||'Lain']++});
+  const extra=Number(($('#fMain [name=S]')||{}).value)||0;$('#pesSum').textContent=`${sel.length} peserta · PKP ${c.PKP} · U7 ${c.U7} · U6 ${c.U6} · U5 ${c.U5} · PKA ${c.PKA} · lain-lain ${c.Lain+extra} · jumlah anggota KKM ${sel.length+extra}`}
+$('#fMain').addEventListener('change',e=>{if(F.mode==='ops')pesSum()});
+$('#fMain').addEventListener('input',e=>{if(e.target.id==='pesQ'){const q=e.target.value.toLowerCase();$$('#pesL label').forEach(l=>l.hidden=q&&!l.dataset.q.includes(q))}else if(F.mode==='ops'&&e.target.name==='S')pesSum()});
+async function simpanOps(b){const f=$('#fMain'),d={};OPSF.forEach(([L])=>{const el=f.querySelector(`[name=${L}]`);d[L]=el?el.value:''});
+  const peserta=$$('#pesL input:checked').map(i=>i.value);
+  if(!d.C||!d.D)return msg($('#mForm'),'Sila isi tarikh dan akta.');if(!peserta.length)return msg($('#mForm'),'Pilih sekurang-kurangnya seorang peserta.');
+  b.disabled=true;try{const r=await api('simpanOps',{id:F.id||undefined,rekod:d,peserta});F.id=r.id;await muatSenyap();msg($('#mForm'),'Rekod OPS disimpan.',1)}catch(x){if(x.message!=='SESI')msg($('#mForm'),x.message)}b.disabled=false}
+
+// ======================= TAMBAH =======================
+$('#navPlus').onclick=()=>$('#sheet').classList.add('on');
+$('#sheet').onclick=e=>{if(e.target.id==='sheet'||e.target.id==='closeSheet')$('#sheet').classList.remove('on')};
+$('#newNotis').onclick=()=>{$('#sheet').classList.remove('on');bukaNotisBaru()};
+$('#newOps').onclick=()=>{$('#sheet').classList.remove('on');bukaOps(null)};
+
+// ======================= SAYA =======================
+function renderSaya(){
+  const U=S.user,canSas=isAll()||U.peranan==='PENYELIA';
+  let h=`<h2 class="h2">${esc(U.nama||U.emel)}</h2><div class="card"><dl class="ro"><dt>Emel</dt><dd>${esc(U.emel)}</dd><dt>Nama rasmi</dt><dd>${esc(U.namaRasmi)}</dd><dt>Gred</dt><dd>${esc(U.gred||'—')}</dd><dt>Unit</dt><dd>${esc(U.unit||'—')}</dd><dt>Peranan</dt><dd>${esc(peranan(U))}</dd></dl></div>`;
+  const myOps=S.ops.filter(o=>opsYr(o)&&(o.peserta.includes(U.emel)||o.perekod===U.emel)).sort((a,b)=>b.tarikh>a.tarikh?1:-1);
+  h+=`<h3 class="h3">Operasi saya ${YR}</h3><div class="list">${myOps.slice(0,20).map(o=>`<button class="card rec" data-ops="${esc(o.id)}"><div class="row"><h3>${esc(tgl(o.tarikh))}</h3><span class="pill">${esc(o.akta)}</span><span class="pill grey">${esc(o.jenis)}</span></div><span class="m">Premis ${o.premis} · platform ${o.talian} · notis ${o.notis} · sitaan ${rm(o.sita)} · ${o.peserta.length} peserta</span></button>`).join('')||'<p class="note">Tiada operasi.</p>'}</div>`;
+  if(canSas){const m=S.pengguna.filter(p=>p.status==='AKTIF'&&(isAll()||p.unit===U.unit));
+    h+=`<h3 class="h3">Sasaran ${YR}</h3><p class="note" style="margin:-4px 0 8px">Sasaran setahun: bilangan operasi disertai & premis/platform diperiksa.</p><div class="card" style="display:grid;gap:10px">${m.map(p=>{const s=S.sasaran.find(x=>x.emel===p.emel&&x.tahun===YR)||{};return `<div class="row" data-sas="${esc(p.emel)}"><span class="sp" style="min-width:140px">${esc(p.nama)}<br><span class="note">${esc(p.unit||'')}</span></span><input aria-label="Sasaran OPS" class="srch num" style="width:84px;margin:0" inputmode="numeric" name="ops" value="${s.ops??''}" placeholder="OPS"><input aria-label="Sasaran premis" class="srch num" style="width:96px;margin:0" inputmode="numeric" name="premis" value="${s.premis??''}" placeholder="Premis"><button class="btn sm sec">Simpan</button></div>`}).join('')}</div>`}
+  if(U.peranan==='PENTADBIR'){h+=`<h3 class="h3">Pengguna portal</h3><form id="fUser" class="card fg">
+    <label class="fl">Emel<input name="emel" type="email" required></label><label class="fl">Nama paparan<input name="nama" required></label>
+    <label class="fl full">Nama rasmi (dengan gelaran, untuk lajur pegawai diberi kuasa)<input name="namaRasmi"></label>
+    <label class="fl">Gred<select name="gred"><option value="">—</option>${['PKP','PPKP U7','PPKP U6','PPKP U5','PKA','LAIN'].map(g=>`<option>${g}</option>`).join('')}</select></label><label class="fl">Unit<input name="unit" list="unitList"></label>
+    <label class="fl">Peranan<select name="peranan">${['PEGAWAI','PENYELIA','KETUA','PENTADBIR'].map(g=>`<option>${g}</option>`).join('')}</select></label><label class="fl">Status<select name="status"><option>AKTIF</option><option>TIDAK AKTIF</option></select></label>
+    <label class="tog full"><input type="checkbox" name="io"> Pegawai penyiasat (IO)</label><div class="full"><button class="btn">Simpan pengguna</button></div></form><datalist id="unitList">${[...new Set(S.pengguna.map(p=>p.unit).filter(Boolean))].map(u=>`<option>${esc(u)}</option>`).join('')}</datalist>
+    <div class="msg" id="mUser"></div><div class="list" id="userList" style="margin-top:10px">${S.pengguna.map(p=>`<button class="card rec" data-user="${esc(p.emel)}"><div class="row"><h3>${esc(p.nama||p.emel)}</h3><span class="sp"></span><span class="pill ${p.status==='AKTIF'?'ok':'grey'}">${esc(p.status)}</span></div><span class="m">${esc(p.emel)} · ${esc(p.gred||'—')} · ${esc(p.unit||'—')} · ${esc(peranan(p))}</span></button>`).join('')}</div>`}
+  h+=`<div style="margin-top:24px"><button class="btn sec" id="bOut" style="width:100%">Log keluar</button></div><p class="note" style="text-align:center;margin-top:14px">Pasang sebagai app: menu pelayar → "Add to Home screen" / "Install app".</p>`;
+  $('#saya').innerHTML=h;
+}
+$('#saya').addEventListener('click',async e=>{
+  if(e.target.id==='bOut')return logout();
+  const o=e.target.closest('[data-ops]');if(o){const x=S.ops.find(q=>q.id===o.dataset.ops);if(x)bukaOps(x);return}
+  const u=e.target.closest('[data-user]');if(u){const p=U_(u.dataset.user),f=$('#fUser');['emel','nama','namaRasmi','gred','unit','peranan','status'].forEach(k=>f[k].value=p[k]||'');f.io.checked=!!p.io;f.scrollIntoView({behavior:'smooth'});return}
+  const s=e.target.closest('[data-sas] button');if(s){const r=s.parentElement;s.disabled=true;try{await api('simpanSasaran',{emel:r.dataset.sas,tahun:YR,ops:r.querySelector('[name=ops]').value,premis:r.querySelector('[name=premis]').value});await muatSenyap();s.textContent='✓';setTimeout(()=>s.textContent='Simpan',1500)}catch(x){if(x.message!=='SESI'){s.textContent='Gagal';s.title=x.message}}s.disabled=false}});
+$('#saya').addEventListener('submit',async e=>{if(e.target.id!=='fUser')return;e.preventDefault();const f=e.target,b=f.querySelector('button'),d=Object.fromEntries(new FormData(f));d.io=f.io.checked;b.disabled=true;
+  try{await api('simpanPengguna',{pengguna:d});await muatSenyap();renderSaya();msg($('#mUser'),'Pengguna disimpan.',1)}catch(x){if(x.message!=='SESI')msg($('#mUser'),x.message)}b.disabled=false});
+
+// ======================= MULA =======================
+try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+document.body.classList.add('out');view='login';
+if(token){const c=store.get('cache',null);if(c){S=c;siap()}muat()}
+}
+</script>
+</body>
+</html>
